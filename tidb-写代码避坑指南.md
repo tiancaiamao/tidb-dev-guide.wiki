@@ -36,3 +36,60 @@ Ref https://github.com/pingcap/tidb/pull/33636
 
 ## 匿名结构体中定义 mutex 的写法
 
+TiDB 代码中提倡这样的写法：
+
+```
+type XXX struct {
+    mu struct {
+         sync.Mutex
+         v T
+    }
+}
+```
+
+这种写法的好处是
+1. 我们能很明显地知道，mu 是用来保护 v 字段的，锁粒度很清晰
+2. 访问 `x.mu.v` 会经过 mu 这个字段，能够有效的提示我们注意到锁
+
+相较而言，如果我们这样写：
+
+```
+type XXX struct {
+    mu sync.Mutex
+    x T1
+    y T2
+    ...
+}
+```
+
+我们不知道 mu 的粒度是只保护 x，还是整体结构体。如果没有为并发访问封装过方法，并且当调用者没有注意到 mu 的存在的时候，他可能直接修改 x 字段而不加锁！
+
+## 调用约定：当时同时返回error，且需要close资源时如何处理
+
+Execute() 接口为例，它会同时返回 result set 和 error, 返回的 result set 其实是一个 lazy 的 iterator，使用模式是：
+
+```
+rs, err := Execute(...)
+for _, .. {
+    err1 := rs.Next()
+}
+```
+
+result set 背后是绑定了资源的，不调用 close 会导致泄漏。
+发生 error 时，调用者往往会忘记调 close 释放资源。
+
+```
+rs, err := Executor(...)
+if err != nil {
+    return // rs is not closed
+}
+
+err := rs.Next(chk)
+if err != nil {
+    return // rs is not closed
+}
+```
+
+所以这里应该约定，**发生 error 的时候，由被调者处理资源的释放**，调用者只需要处理 error 不用关心资源释放。
+
+
