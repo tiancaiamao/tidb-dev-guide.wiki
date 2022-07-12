@@ -93,3 +93,14 @@ if err != nil {
 所以这里应该约定，**发生 error 的时候，由被调者处理资源的释放**，调用者只需要处理 error 不用关心资源释放。
 
 
+## iterator 里面的访问函数，需要用深拷贝
+
+```
+dbReader.Scan(keyRange, func(key, value []byte) {
+    // key value 这里是从 dbReader borrow 的数据
+    // 如果需要保存，需要使用深拷贝一份
+    // saveKey = append([]byte{}, key...)
+})
+```
+
+https://github.com/pingcap/tidb/pull/36147/files#diff-ab4798ffc489cf5c36f3cccf9e70a58a4fcc5fc783362200ab7b746fa6f8e0d1L322-R323
