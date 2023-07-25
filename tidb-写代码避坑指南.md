@@ -175,3 +175,21 @@ key 不存在其实不属于异常，会发生的特别频繁。
 这种场景下，如果用 errors.Wrap 处理，会大量调用 runtime.Stack 获取调用栈信息，这个调用的代价较高，会导致性能问题。
 
 所以，发生频率特别高，并且不是真正的某种 error 异常的时候，不要使用 errors.Wrap
+
+## don't panic!
+
+单个客户端连接可以 panic，但是服务器不要 panic
+
+对于每个连接的处理，tidb 起了 goroutine 来处理连接请求，并且在 onConn 的处理代码中 defer recover 了的，所以连接的 panic 不会导致 server panic。
+
+但是注意，非客户连接，比如 ddl / stats / gc worker 等后端服务，是需要特别注意的。
+
+tidb 启动过程，是需要特别注意的，比如启动时 bootstrap 函数中的 panic
+
+还有一种 panic 是 map 的并发访问会导致 panic，这种 panic 无法 defer，会直接 panic 服务。所以写代码注意 map 的安全性
+
+还有一种全局共享服务的，比如 tikv batch client，里面有全局一个处理读写的 goroutine，也要注意防止 panic，因为 panic 之后全局服务挂掉就无人处理连接了。
+
+- Ref: https://github.com/pingcap/tidb/issues/22215
+- Ref: https://github.com/pingcap/tidb/issues/42659
+- Ref: https://github.com/pingcap/tidb/issues/36793
