@@ -29,6 +29,8 @@ func f() {
 }
 ```
 
+而 defer 则能保证，即使在发生了 panic 的情况下，defer 的代码也会被执行到，于是锁能够被释放掉。
+
 ## 什么时候不要用 defer
 
 不要在 for 循环里面做 defer，比如这里
@@ -176,7 +178,7 @@ key 不存在其实不属于异常，会发生的特别频繁。
 
 所以，发生频率特别高，并且不是真正的某种 error 异常的时候，不要使用 errors.Wrap
 
-## don't panic!
+## Don't panic!
 
 单个客户端连接可以 panic，但是服务器不要 panic
 
@@ -193,3 +195,15 @@ tidb 启动过程，是需要特别注意的，比如启动时 bootstrap 函数�
 - Ref: https://github.com/pingcap/tidb/issues/22215
 - Ref: https://github.com/pingcap/tidb/issues/42659
 - Ref: https://github.com/pingcap/tidb/issues/36793
+
+## 调用约定：coprocessor 的 key range 
+
+coprocessor 的 key range 约定是左闭右开区间，也就是 [start, end)
+
+coprocessor 在 API 实现的处理用的是 `Iter()` 和 `IterReverse()`，注意，无论是正序 scan 还是逆序 scan 都是使用左闭右开的约定，这意味着：
+
+`IterReverse(k Key, lowerBound Key)` 处理的 range 是 `[lowerBound  <--- k)` 包含 lowerBound 不包含 k
+
+https://github.com/pingcap/tidb/pull/45315/files#diff-d5e9b496d6e60730faf4fd2376a73ac14708284b730fa04f26e3127b5197efd5R78
+
+
