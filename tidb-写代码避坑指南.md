@@ -152,14 +152,18 @@ func withTrace(err error) error {
 
 可以 grep 代码仓库查找所有抛出 table doesn't exist 错误的位置，但是这个可能性太多了，无法确认
 
-这种情况下，只有自己可重现错误的前提下，去代码中不断地添加 debug 信息，编译调试，才能找到抛出错误的位置... 用户场景下是不现实的，导致问题不可查。
-错误可能在一些稀奇古怪的地方抛出，比如这里 https://github.com/pingcap/tidb/pull/39945
+这种情况下，只有自己可重现错误的前提下，去代码中不断地添加 debug 信息，编译调试，才能找到抛出错误的位置... 用户场景下是不现实的，导致问题不可查。错误可能在一些稀奇古怪的地方抛出
+
+- Ref: https://github.com/pingcap/tidb/pull/39945
+- Ref: https://github.com/pingcap/tidb/pull/15188
 
 ### 规则1: 是否应该在日志中打印错误栈?
 
 有时候抛出错误是预期的，比如说用户输入错误的 SQL，或者比如用户在执行端口探活，在日志中打印错误栈会产生大量的日志信息，容易塞满磁盘引起连锁反应。
 
 所以可以把日志中打印错误栈做成一个开关选项，必要时打开定位 bug，不必要时关闭。
+
+Ref: https://github.com/pingcap/tidb/blob/master/config/config.toml.example#L152
 
 ### 规则2: 什么情况下不要使用 errors.Wrap
 
